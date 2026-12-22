@@ -1,0 +1,27 @@
+# NPU FM Piano
+
+A piano computed on the Intel NPU (Core Ultra 9 285HX, OpenVINO, fp16), played from a QWERTY keyboard.
+
+- `play.bat` — play.  Z..M = lower octave, Q..U = upper octave, ←→ octave, ↑↓ velocity, Space = sustain,
+  **Tab = swap FM / REAL (the recorded piano)**, Esc = quit
+- `python fmpiano.py --demo [--device CPU]` — offline demo WAV
+- `python analyze.py` — measure the piano samples → `analysis.json`; then `python calibrate.py` → `calib.json`
+- `python compare88.py` — all 88 keys, REAL vs NPU → `compare88_wave.png`, `compare88_err.png`, `compare88.csv`
+- `python compare.py` — listening A/B → `compare.wav`, `compare.png`
+- `python band_view.py C2 [lo hi] [velocity]` — one key, one frequency band: spectrogram, waveform, level
+- `fmpiano_v1.py` — first version (hand-written formulas, no measured data)
+
+## Structure
+16 voices x (40 sine operators per stereo channel + 8 two-operator FM pairs) = 1,536 operators; one NPU
+inference per 256-sample block (~4.1 ms, ~4.7 ms with the CPU part, of a 5.33 ms budget).
+Every partial has its own level, strike phase and envelope per microphone, measured from the recording.
+Phases, envelopes and voice allocation run on the CPU.
+
+## Setup
+Python 3.11+, `numpy openvino pygame-ce sounddevice soundfile pycaw`; samples `{C,D#,F#,A}{0-8}v{4,8,12,16}.flac`
+in `samples/salamander/` (not in the repository).
+
+## Credits
+Voice data is measured from the **Salamander Grand Piano V3** (Yamaha C5) by Alexander Holm,
+licensed CC-BY 3.0 (sfzinstruments/SalamanderGrandPiano). The FM engine does not play the samples back;
+the REAL mode does.
