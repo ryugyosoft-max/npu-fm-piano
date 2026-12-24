@@ -11,3 +11,5 @@ piano.log
 piano.ico
 python/
 !docs/screenshot.png
+vst/data/
+openvino.txt

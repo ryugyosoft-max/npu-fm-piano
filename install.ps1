@@ -36,6 +36,14 @@
         Write-Host '[4/4] 仕上げ中...' -ForegroundColor Cyan
         Invoke-Checked 'アイコンの作成' { & $py "$dir\launch.py" --icon "$dir\piano.ico" | Out-Null }
         $kind = & $py "$dir\launch.py" --check | Select-Object -Last 1
+        # The instrument for music software (VST3), for this user only. It takes OpenVINO from here: the note says where.
+        $vst = if ($env:NPU_PIANO_VST3_DIR) { $env:NPU_PIANO_VST3_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\Common\VST3' }
+        $plug = Join-Path $vst 'NPU Piano.vst3'
+        try {
+            New-Item -ItemType Directory -Force $plug | Out-Null; Copy-Item "$dir\vst\NPU Piano.vst3\*" $plug -Recurse -Force
+            [IO.File]::WriteAllText("$plug\Contents\Resources\openvino.txt", "$dir\venv\Lib\site-packages\openvino\libs")
+            Write-Host "音楽ソフト用プラグイン (VST3): $plug"
+        } catch { Write-Host "VST3 プラグインを置けませんでした。音楽ソフトを閉じて、もう一度実行してください: $($_.Exception.Message)" -ForegroundColor Yellow }
         if (-not $env:NPU_PIANO_NO_SHORTCUT) {
             $sh = New-Object -ComObject WScript.Shell
             foreach ($p in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')) {

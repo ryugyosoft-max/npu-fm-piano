@@ -13,8 +13,41 @@ irm https://raw.githubusercontent.com/ryugyosoft-max/npu-fm-piano/main/install.p
 ```
 
 It needs no administrator rights and no Python. Everything goes into `%LOCALAPPDATA%\npu-fm-piano`, with an "NPU PIANO"
-shortcut on the desktop and in the Start menu. Without an Intel NPU the same FM piano runs on the CPU. Run the line again
-to update. To uninstall, delete that folder and the two shortcuts.
+shortcut on the desktop and in the Start menu, and the VST3 plug-in into `%LOCALAPPDATA%\Programs\Common\VST3`. Without
+an Intel NPU the same FM piano runs on the CPU. Run the line again to update. To uninstall, delete that folder, the two
+shortcuts and `NPU Piano.vst3`.
+
+## In music software (VST3)
+After the installation, rescan the plug-ins; the instrument is called **NPU Piano**. If your software does not look in the
+folder above, copy `NPU Piano.vst3` from there to `C:\Program Files\Common Files\VST3`.
+
+- It computes on the NPU, up to 48 kHz. Above that, or without an NPU, it computes the same FM on the CPU.
+- The **Engine** parameter chooses NPU (640 samples of latency, reported to the host) or CPU (32 samples).
+- Other parameters: FM Depth, String Resonance, Volume, Sustain Pedal (also MIDI CC 64). There is no window of its own:
+  the host shows them.
+- On the NPU, notes start on a grid of 256 samples (at most 2.7 ms early or late at 48 kHz); on the CPU, 64 samples.
+- Two instances on the NPU kept up on a Core Ultra 9 285HX; with more, set some of them to CPU.
+- Tested with a host made for the purpose and with JUCE's (through pedalboard), not yet in a full DAW.
+
+## Played by an AI (MCP)
+`mcp_server.py` is a [Model Context Protocol](https://modelcontextprotocol.io) server: an AI client can play the piano in
+its window (the keys it presses are green), stop, change the sound, and save a score as a WAV file. For Claude Code, in
+PowerShell:
+
+```powershell
+claude mcp add --scope user npu-piano -- "$env:LOCALAPPDATA\npu-fm-piano\venv\Scripts\python.exe" "$env:LOCALAPPDATA\npu-fm-piano\mcp_server.py"
+```
+
+For clients with a JSON file (Claude Desktop: `claude_desktop_config.json`), with your user name in the paths:
+
+```json
+{"mcpServers": {"npu-piano": {
+  "command": "C:\\Users\\YOU\\AppData\\Local\\npu-fm-piano\\venv\\Scripts\\python.exe",
+  "args": ["C:\\Users\\YOU\\AppData\\Local\\npu-fm-piano\\mcp_server.py"]}}}
+```
+
+Then ask, for example, "play a slow waltz on the piano". Tools: `play_notes`, `stop`, `set_sound`, `status`, `save_wav`.
+It works over stdin / stdout and a named pipe of your own user; no network port is opened.
 
 ## The synths
 Three share the window above and the REAL mode (the recorded piano):
@@ -28,7 +61,7 @@ Three share the window above and the REAL mode (the recorded piano):
 ## Setup
 Windows, x64 with AVX2. By hand: `python -m venv venv`, `venv\Scripts\pip install -r requirements.txt`, then a `.bat` below.
 `cpu/core/bin/pianocore.dll` is the built Rust core; `cargo build --release` in `cpu/core` makes your own, which is then
-used instead. The recordings `{C,D#,F#,A}{0-8}v{4,8,12,16}.flac` belong in `samples/salamander/` (not in the repository;
+used instead. `python vst/build.py` builds the plug-in. The recordings `{C,D#,F#,A}{0-8}v{4,8,12,16}.flac` belong in `samples/salamander/` (not in the repository;
 the newer versions fetch the 120 files themselves, 186 MB, when REAL is clicked).
 
 ## Credits
@@ -37,6 +70,8 @@ Piano sound: **Salamander Grand Piano V3** (Yamaha C5) by **Alexander Holm**, li
 Source: [sfzinstruments/SalamanderGrandPiano](https://github.com/sfzinstruments/SalamanderGrandPiano), originally
 [archive.org](https://archive.org/details/SalamanderGrandPianoV3). Which files here are derived from it, and what was
 changed, is listed in [CREDITS.md](CREDITS.md). The author does not endorse this project.
+
+VST is a registered trademark of Steinberg Media Technologies GmbH.
 
 ## First version
 The first one, on the Intel NPU (Core Ultra 9 285HX, OpenVINO, fp16), played from a QWERTY keyboard.

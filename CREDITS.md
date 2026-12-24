@@ -13,8 +13,14 @@ the 16 velocity layers) were analysed and turned into numbers.
 - `analysis.json`, `calib.json`: levels, tunings and envelopes of the partials
 - `cpu/modes.npz`: each recording as a sum of damped oscillations
 - `fm/fm.npz`, `fm/fm_one.npz`: each recording as a sum of frequency-modulated operators
+- `vst/NPU Piano.vst3`: contains the data of `fm/fm_one.npz`
 
 **The REAL mode** plays the recordings themselves. They are downloaded unchanged from the source above when REAL is
 clicked; on playback they are trimmed to 8 seconds, resampled for the notes in between and scaled with the key strength.
 
 The author of the recordings does not endorse this project.
+
+## VST 3
+
+The plug-in's interfaces are written after Steinberg's VST 3 SDK 3.8 (MIT License, Copyright (c) Steinberg Media
+Technologies GmbH); none of its files are included. VST is a registered trademark of Steinberg Media Technologies GmbH.
