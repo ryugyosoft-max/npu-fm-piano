@@ -61,8 +61,8 @@ class NPUPiano(fc.FMPiano):
     def release(self, i, rate):
         self.lib.tiles_release(self.p, i, rate)
 
-    def next_depth(self):
-        self.depth = {1.0: 0.0, 0.0: 2.0, 2.0: 1.0}[self.depth]
+    def set_depth(self, d):
+        self.depth = d
 
     def _block(self):
         """Two blocks are always under way: the NPU now and then answers 4 ms late, whatever the work."""

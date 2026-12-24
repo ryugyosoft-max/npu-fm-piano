@@ -147,13 +147,31 @@ def bench(s=None):
 
 def play(first=None):
     """first: (tag, engine, label, colour) placed before CPU and REAL in the Tab order."""
-    import pygame, sounddevice as sd, samples, ui as gui
+    import pygame, sounddevice as sd, remote, samples, ui as gui
     sys.setswitchinterval(0.0005)                       # the audio thread must not wait for the drawing
     fp.N = N; real = fp.Sampler(); engines = {"cpu": Piano(), "real": real}
     label = {"cpu": ("CPU  (modal synthesis)", (120, 220, 170)), "real": ("REAL  (Yamaha C5 samples)", (255, 190, 90))}
     if first: engines = {first[0]: first[1], **engines}; label[first[0]] = first[2:]
     order = list(engines)
     events = queue.Queue(); under = [0]; ring = queue.Queue(maxsize=AHEAD); stop = threading.Event()
+    score = remote.Score(SR); shown = queue.SimpleQueue(); foot = {"user": False, "score": False}; device = [""]
+
+    def pedal(who, on):
+        old = any(foot.values()); foot[who] = on; on = any(foot.values())
+        if on != old:
+            for e in engines.values(): e.set_sustain(on)
+
+    def lift():                                         # every key and the pedal the score holds
+        for m, g in score.on.items(): engines[g].note_off(m); shown.put(("off", m))
+        score.on = {}; pedal("score", False); shown.put(("pedal", False))
+
+    def perform(k, *a):                                 # one event of the score
+        if k == "on":
+            g = score.on[a[0]] = view.mode; engines[g].note_on(*a)
+        elif k == "off":
+            if a[0] in score.on: engines[score.on.pop(a[0])].note_off(a[0])
+        else: pedal("score", a[0])
+        shown.put((k, *a))
 
     def producer():
         while not stop.is_set():
@@ -162,7 +180,14 @@ def play(first=None):
                 except queue.Empty: break
                 if k == "resonance":
                     for q in order[:-1]: engines[q].res_on = a[1]; engines[q].set_sustain(engines[q].sustain)
+                elif k == "pedal": pedal("user", a[0])
+                elif k == "load":
+                    if not a[2]: lift()
+                    score.load(*a)
+                elif k == "stop": lift(); score.stop()
                 else: getattr(engines[a[0]], k)(*a[1:])
+            if score.playing:
+                for x in score.step(N): perform(*x)
             o = limit(sum(e.render() for e in engines.values())).astype(np.float32)
             t = view.tap; t[:-N] = t[N:]; t[-N:] = o.sum(0) * 0.5              # what the window draws
             ring.put(o)
@@ -177,6 +202,29 @@ def play(first=None):
     view.draw(set(), "")                                # loads the fonts (40 ms) before there is sound to interrupt
     threading.Thread(target=producer, daemon=True).start()
     while ring.qsize() < ring.maxsize: time.sleep(0.001)
+
+    def order_from(cmd, a):                             # what the MCP server asks (remote.py)
+        r = {}
+        if cmd == "play":
+            left = (score.end - score.now) / SR if a["after"] and score.playing else 0
+            events.put(("load", a["events"], a["seconds"], a["after"])); r = {"starts_in_seconds": round(left or remote.LEAD, 2)}
+        elif cmd == "stop": events.put(("stop",))
+        elif cmd == "set":
+            g = a.get("engine"); d = a.get("modulation"); q = a.get("resonance")
+            if g is not None and g not in order: raise ValueError(f"this window has the engines {', '.join(order)}")
+            if g == "real" and not view.gate.ready: raise ValueError("the recordings are not on this computer: the user can download them (186 MB) by clicking REAL in the window")
+            if d is not None and (not first or d not in (0, 1, 2)): raise ValueError("modulation must be 0, 1 or 2 and needs an FM engine")
+            if q is not None and not isinstance(q, bool): raise ValueError("resonance must be true or false")
+            if g is not None: view.mode = g
+            if d is not None: events.put(("set_depth", order[0], float(d))); r["modulation"] = d
+            if q is not None and q != view.res: view.press("res")
+        elif cmd != "status": raise ValueError("unknown command: " + cmd)
+        if cmd in ("set", "status"):
+            r = {"window": "open", "engine": view.mode, "engines": [k for k in order if not view.locked(k)], "resonance": view.res, **({"modulation": view.depth} if first else {}), **r}
+        if cmd == "status":
+            r |= {"playing": score.playing, "seconds_played": round(score.now / SR, 1), "seconds_left": round(max(0, score.end - score.now) / SR, 1) if score.playing else 0,
+                  "keys_down": sorted(score.on), "dropouts": under[0], "output": device[0]}
+        return r
 
     def default_id():
         try:
@@ -195,6 +243,7 @@ def play(first=None):
         st.start(); return st, sd.query_devices(st.device)["name"]
 
     cur = default_id(); stream, out_name = open_stream(); checked = time.time(); print("audio ->", out_name, f"latency {stream.latency * 1e3:.0f} ms", flush=True)
+    device[0] = out_name; remote.Remote(order_from)
     clock = pygame.time.Clock(); synth = order[:-1]
     while view.run:
         for e in pygame.event.get(): view.handle(e)
@@ -204,7 +253,8 @@ def play(first=None):
                 cur = nid
                 try: stream.stop(); stream.close()
                 except Exception: pass
-                stream, out_name = open_stream()
+                stream, out_name = open_stream(); device[0] = out_name
+        while not shown.empty(): view.show(*shown.get())
         if first: view.depth = engines[order[0]].depth
         view.draw({int(n) for g in engines.values() for n in g.note if n >= 0},
                   f"発振器 {sum(engines[k].modes for k in synth):,}   鳴っている音 {sum(len(engines[k].live) for k in synth)}   CPU {sum(engines[k].load for k in synth) * 100:.0f}%   音切れ {under[0]}",

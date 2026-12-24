@@ -20,8 +20,11 @@ class FMPiano(mp.Piano):
         p = np.ascontiguousarray(p, np.float32); b = np.ascontiguousarray(b, np.float32)
         self.lib.core_note_on_fm(self.h, i, self.f0[q] * r, p.ctypes.data, p.shape[1], b.ctypes.data, len(b))
 
+    def set_depth(self, d):
+        self.depth = d; self.lib.core_mod_depth(self.h, d)
+
     def next_depth(self):
-        self.depth = {1.0: 0.0, 0.0: 2.0, 2.0: 1.0}[self.depth]; self.lib.core_mod_depth(self.h, self.depth)
+        self.set_depth({1.0: 0.0, 0.0: 2.0, 2.0: 1.0}[self.depth])
 
 
 def engine(): return "fm", FMPiano(), "FM  (every operator modulated)", (255, 120, 160)

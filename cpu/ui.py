@@ -13,7 +13,7 @@ _sc = lambda s: [getattr(pg, "KSCAN_" + k) for k in s.split()]
 ROWS = {"L": (_sc("Z X C V B N M COMMA PERIOD SLASH"), _sc("S D F G H J K L SEMICOLON"), "ZXCVBNM,./", "SDFGHJKL;"),
         "R": (_sc("Q W E R T Y U I O P"), _sc("2 3 4 5 6 7 8 9 0"), "QWERTYUIOP", "234567890")}
 BG, PANEL, LINE, INK, DIM = (15, 14, 19), (27, 25, 33), (58, 54, 68), (240, 236, 232), (158, 151, 164)
-COL = {"L": (92, 172, 255), "R": (255, 122, 112), "M": (255, 208, 110)}
+COL = {"L": (92, 172, 255), "R": (255, 122, 112), "M": (255, 208, 110), "A": (120, 226, 160)}      # A: played by a program
 TITLE = {"L": "左手", "R": "右手"}
 mixc = lambda a, b, t: tuple(int(x + (y - x) * t) for x, y in zip(a, b))
 
@@ -43,6 +43,7 @@ class UI:
         self.title, self.order, self.label, self.send = title, order, label, send
         self.mode = order[0]; self.pos = {"L": WHITE.index(48), "R": WHITE.index(60)}; self.vel = {"L": 0.75, "R": 0.75}
         self.down = {}                    # source (scancode or "mouse") -> (midi, engine, hand)
+        self.auto = set(); self.auto_pedal = False       # keys and pedal of the score (piano.py)
         self.trail = []                   # [midi, hand, start, end or None]
         self.space = self.latch = self.sus = False; self.res = True; self.depth = 1.0; self.has_depth = True
         self.gate = None                  # samples.Samples while the recordings may be missing
@@ -125,8 +126,15 @@ class UI:
     def pedal(self):
         s = self.space or self.latch
         if s != self.sus:
-            self.sus = s
-            for k in self.order: self.send("set_sustain", k, s)
+            self.sus = s; self.send("pedal", s)
+
+    def show(self, k, m, vel=0):
+        """Draw what the score plays; the sound is already made."""
+        if k == "pedal": self.auto_pedal = m; return
+        for t in self.trail:
+            if t[0] == m and t[3] is None and (k == "on" or t[1] == "A"): t[3] = time.perf_counter()
+        if k == "on": self.auto.add(m); self.trail.append([m, "A", time.perf_counter(), None])
+        else: self.auto.discard(m)
 
     def move(self, h, i):
         i = self._fit(i)
@@ -280,7 +288,7 @@ class UI:
             p = self.pos[hd]; self.text(f"{TITLE[hd]}  {name(WHITE[p])} ～ {name(WHITE[p + SPAN - 1])}", b.centerx, b.centery, (20, 17, 22), 14, True, "c")
         # keys
         if self.keys is None: self._draw_keys()
-        s.blit(self.keys, (0, self.ky)); held = {m: h for m, _, h in self.down.values()}
+        s.blit(self.keys, (0, self.ky)); held = {m: "A" for m in self.auto} | {m: h for m, _, h in self.down.values()}
         for blk in (False, True):
             for m in sorted(set(sounding) | set(held)):
                 if not 21 <= m <= 108 or (m not in self.wx) != blk: continue
@@ -302,7 +310,7 @@ class UI:
             t = (self.vel[hd] - .1) / .9; self.text(f"{TITLE[hd]}の強さ", r.x, r.y - 16, INK, 14); self.text(f"{self.vel[hd]:.2f}", r.right, r.y - 16, COL[hd], 14, True, "r")
             pg.draw.rect(s, LINE, (r.x, r.centery - 3, r.w, 6), border_radius=3); pg.draw.rect(s, COL[hd], (r.x, r.centery - 3, int(r.w * t), 6), border_radius=3)
             pg.draw.circle(s, INK, (r.x + int(r.w * t), r.centery), 10); pg.draw.circle(s, COL[hd], (r.x + int(r.w * t), r.centery), 6)
-        self.button("pedal", "ペダル", self.sus, sub="Space"); self.button("res", "弦の共鳴", self.res, sub="A")
+        self.button("pedal", "ペダル", self.sus or self.auto_pedal, sub="Space"); self.button("res", "弦の共鳴", self.res, sub="A")
         if self.has_depth: self.button("depth", f"揺さぶり ×{self.depth:g}", self.depth > 0, self.label[self.order[0]][1], "1")
         r = self.scope
         if r.w > 120:
