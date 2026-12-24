@@ -100,6 +100,9 @@ def bench():
         print(f"{tag:9s} carriers {mx:6d} at the strike, {s.modes:5d} after 2 s, tiles given up {s.stolen} | block {N / mp.SR * 1e3:.2f} ms: mean {np.mean(ts):.2f}  p99 {np.percentile(ts, 99):.2f}  max {max(ts):.2f} | CPU share {np.median(cp):.2f}  max {max(cp):.2f} | note_on {on:.2f} ms")
 
 
+def engine(): return "npu", NPUPiano(mp.N), "NPU  (all FM)", (150, 170, 255)
+
+
 if __name__ == "__main__":
     if "--bench" in sys.argv: bench()
-    else: mp.play(("npu", NPUPiano(mp.N), "NPU  (all FM)", (150, 170, 255)))
+    else: mp.play(engine())

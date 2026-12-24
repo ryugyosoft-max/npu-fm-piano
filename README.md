@@ -1,5 +1,21 @@
 # NPU FM Piano
 
+![The piano window: 88 keys with the QWERTY letters of each hand, notes rising from the keys, and the spectrum of the sound behind them](docs/screenshot.png)
+
+A piano you play on the computer keyboard. Its sound is computed live by about 2,400 FM operators per note on the Intel
+NPU, fitted to recordings of a Yamaha C5. Each hand's place on the 88 keys is dragged with the mouse.
+
+## Install (Windows, one line)
+In PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/ryugyosoft-max/npu-fm-piano/main/install.ps1 | iex
+```
+
+It needs no administrator rights and no Python. Everything goes into `%LOCALAPPDATA%\npu-fm-piano`, with an "NPU PIANO"
+shortcut on the desktop and in the Start menu. Without an Intel NPU the same FM piano runs on the CPU. Run the line again
+to update. To uninstall, delete that folder and the two shortcuts.
+
 A piano computed on the Intel NPU (Core Ultra 9 285HX, OpenVINO, fp16), played from a QWERTY keyboard.
 
 - `play.bat` — play.  Z..M = lower octave, Q..U = upper octave, ←→ octave, ↑↓ velocity, Space = sustain,
@@ -18,12 +34,10 @@ Every partial has its own level, strike phase and envelope per microphone, measu
 Phases, envelopes and voice allocation run on the CPU.
 
 ## Setup
-Windows. `python -m venv venv`, then `venv\Scripts\pip install numpy openvino pygame-ce sounddevice soundfile pycaw`.
-The newer versions also need [Rust](https://rustup.rs); their `.bat` files build the core on the first start.
-
-Python 3.11+, `numpy openvino pygame-ce sounddevice soundfile pycaw`; samples `{C,D#,F#,A}{0-8}v{4,8,12,16}.flac`
-in `samples/salamander/` (not in the repository; the newer
-versions fetch the 120 files themselves, 186 MB, when REAL is clicked).
+Windows, x64 with AVX2. By hand: `python -m venv venv`, `venv\Scripts\pip install -r requirements.txt`, then a `.bat` below.
+`cpu/core/bin/pianocore.dll` is the built Rust core; `cargo build --release` in `cpu/core` makes your own, which is then
+used instead. The recordings `{C,D#,F#,A}{0-8}v{4,8,12,16}.flac` belong in `samples/salamander/` (not in the repository;
+the newer versions fetch the 120 files themselves, 186 MB, when REAL is clicked).
 
 ## Credits
 Piano sound: **Salamander Grand Piano V3** (Yamaha C5) by **Alexander Holm**, licensed under

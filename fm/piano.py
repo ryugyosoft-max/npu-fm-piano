@@ -24,6 +24,9 @@ class FMPiano(mp.Piano):
         self.depth = {1.0: 0.0, 0.0: 2.0, 2.0: 1.0}[self.depth]; self.lib.core_mod_depth(self.h, self.depth)
 
 
+def engine(): return "fm", FMPiano(), "FM  (every operator modulated)", (255, 120, 160)
+
+
 if __name__ == "__main__":
     if "--bench" in sys.argv: mp.bench(FMPiano())
-    else: mp.play(("fm", FMPiano(), "FM  (every operator modulated)", (255, 120, 160)))
+    else: mp.play(engine())

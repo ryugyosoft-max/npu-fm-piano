@@ -18,7 +18,8 @@ RESONANCE = 0.2                           # sympathetic strings with the pedal d
 
 
 def _core():
-    d = C.CDLL(os.path.join(HERE, "core", "target", "release", "pianocore.dll")); P, I, D, F = C.c_void_p, C.c_int, C.c_double, C.c_float
+    own = os.path.join(HERE, "core", "target", "release", "pianocore.dll")      # built here, else the one in the repository
+    d = C.CDLL(own if os.path.exists(own) else os.path.join(HERE, "core", "bin", "pianocore.dll")); P, I, D, F = C.c_void_p, C.c_int, C.c_double, C.c_float
     for name, res, *args in (("core_new", P), ("core_ok", I, P), ("core_free", None, P), ("core_note_on", None, P, I, D, P, C.c_size_t),
                              ("core_note_on_fm", None, P, I, D, P, C.c_size_t, P, C.c_size_t), ("core_mod_depth", None, P, F),
                              ("core_release", None, P, I, D), ("core_set_resonance", None, P, P, C.c_size_t, D), ("core_pedal", None, P, I, F),
