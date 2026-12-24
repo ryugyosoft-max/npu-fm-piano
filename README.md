@@ -18,6 +18,9 @@ Every partial has its own level, strike phase and envelope per microphone, measu
 Phases, envelopes and voice allocation run on the CPU.
 
 ## Setup
+Windows. `python -m venv venv`, then `venv\Scripts\pip install numpy openvino pygame-ce sounddevice soundfile pycaw`.
+The newer versions also need [Rust](https://rustup.rs); their `.bat` files build the core on the first start.
+
 Python 3.11+, `numpy openvino pygame-ce sounddevice soundfile pycaw`; samples `{C,D#,F#,A}{0-8}v{4,8,12,16}.flac`
 in `samples/salamander/` (not in the repository; the newer
 versions fetch the 120 files themselves, 186 MB, when REAL is clicked).
@@ -37,3 +40,7 @@ Three newer synths share one window (88 keys, each hand's QWERTY position and st
 - `play_cpu.bat` — sums of damped oscillations fitted to the recordings, no FM. See `cpu/README.md`.
 
 `explain/index.html` explains how it works with elementary-school arithmetic (Japanese).
+
+## License
+Code: [MIT](LICENSE). The data measured from the piano recordings (`analysis.json`, `calib.json`, `*.npz`) comes from a
+CC BY 3.0 work: keep the attribution in [CREDITS.md](CREDITS.md) when you pass it on.
