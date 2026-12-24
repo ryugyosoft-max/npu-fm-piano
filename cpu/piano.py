@@ -146,7 +146,7 @@ def bench(s=None):
 
 def play(first=None):
     """first: (tag, engine, label, colour) placed before CPU and REAL in the Tab order."""
-    import pygame, sounddevice as sd, ui as gui
+    import pygame, sounddevice as sd, samples, ui as gui
     sys.setswitchinterval(0.0005)                       # the audio thread must not wait for the drawing
     fp.N = N; real = fp.Sampler(); engines = {"cpu": Piano(), "real": real}
     label = {"cpu": ("CPU  (modal synthesis)", (120, 220, 170)), "real": ("REAL  (Yamaha C5 samples)", (255, 190, 90))}
@@ -172,6 +172,7 @@ def play(first=None):
 
     view = gui.UI(order[0].upper() + " PIANO", order, label, lambda k, *a: events.put((k, *a)))
     view.has_depth = bool(first); view.layout()
+    view.gate = samples.Samples(done=lambda: threading.Thread(target=real._load, daemon=True).start())
     view.draw(set(), "")                                # loads the fonts (40 ms) before there is sound to interrupt
     threading.Thread(target=producer, daemon=True).start()
     while ring.qsize() < ring.maxsize: time.sleep(0.001)
@@ -206,7 +207,7 @@ def play(first=None):
         if first: view.depth = engines[order[0]].depth
         view.draw({int(n) for g in engines.values() for n in g.note if n >= 0},
                   f"発振器 {sum(engines[k].modes for k in synth):,}   鳴っている音 {sum(len(engines[k].live) for k in synth)}   CPU {sum(engines[k].load for k in synth) * 100:.0f}%   音切れ {under[0]}",
-                  f"録音を読み込み中 {len(real.bank)}/{real.total}" if view.mode == "real" and len(real.bank) < real.total else "", out_name)
+                  f"録音を読み込み中 {len(real.bank)}/{real.total}" if view.mode == "real" and len(real.bank) < real.total else "録音：" + samples.CREDIT if view.mode == "real" else "", out_name)
         clock.tick(60)
     view.save()
     stop.set(); stream.stop(); pygame.quit()

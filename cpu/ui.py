@@ -45,6 +45,7 @@ class UI:
         self.down = {}                    # source (scancode or "mouse") -> (midi, engine, hand)
         self.trail = []                   # [midi, hand, start, end or None]
         self.space = self.latch = self.sus = False; self.res = True; self.depth = 1.0; self.has_depth = True
+        self.gate = None                  # samples.Samples while the recordings may be missing
         self.drag = None; self.run = True; self._txt = {}; self._font = {}; self.spec = None
         self.tap = np.zeros(8192, np.float32); self.win = np.hanning(8192).astype(np.float32)
         try:
@@ -136,8 +137,12 @@ class UI:
         if all(self._fit(p + 7 * d) == p + 7 * d for p in self.pos.values()):
             for h in "LR": self.move(h, self.pos[h] + 7 * d)
 
+    def locked(self, k): return k == "real" and self.gate is not None and not self.gate.ready
+
     def press(self, k):
-        if k[0] == "eng": self.mode = k[1]
+        if k[0] == "eng":
+            if self.locked(k[1]): self.gate.toggle()
+            else: self.mode = k[1]
         elif k == "pedal": self.latch = not self.latch; self.pedal()
         elif k == "res":
             self.res = not self.res; self.send("resonance", self.order[0], self.res)
@@ -157,7 +162,8 @@ class UI:
             elif e.key in (pg.K_UP, pg.K_DOWN):
                 for h in "LR": self.vel[h] = min(1.0, max(0.1, self.vel[h] + (.05 if e.key == pg.K_UP else -.05)))
             elif e.key == pg.K_SPACE: self.space = True; self.pedal()
-            elif e.key == pg.K_TAB: self.mode = self.order[(self.order.index(self.mode) + 1) % len(self.order)]
+            elif e.key == pg.K_TAB:
+                o = [k for k in self.order if not self.locked(k)]; self.mode = o[(o.index(self.mode) + 1) % len(o)]
             elif e.scancode in km:
                 if e.scancode not in self.down: m, h = km[e.scancode]; self.on(e.scancode, m, h, self.vel[h])
             elif e.scancode == pg.KSCAN_A: self.press("res")
@@ -236,6 +242,17 @@ class UI:
         if sub: self.text(s, r.centerx, r.y + 16, c, 15, True, "c"); self.text(sub, r.centerx, r.y + 34, c if on else DIM, 12, at="c")
         else: self.text(s, *r.center, c, 15, True, "c")
 
+    def gate_button(self):
+        """REAL without its recordings: grey; a click fetches them and the button fills up."""
+        g = self.gate; r = self.btn["eng", "real"]; hot = r.collidepoint(pg.mouse.get_pos()); s = self.scr; t = g.got / g.total if g.busy else 0
+        pg.draw.rect(s, (42, 40, 48) if hot else (34, 32, 40), r, border_radius=10)
+        if g.busy: pg.draw.rect(s, (92, 74, 48), (r.x, r.y, int(r.w * t), r.h), border_radius=10)
+        pg.draw.rect(s, LINE, r, 1, border_radius=10); c = INK if g.busy or hot else (128, 122, 134)
+        self.text("REAL", r.centerx, r.y + 13, c, 14, True, "c"); self.text(f"{t * 100:.0f}%" if g.busy else f"入手 {g.total / 1e6:.0f}MB", r.centerx, r.y + 28, c, 11, at="c")
+        if g.busy: return f"録音をダウンロード中  {g.got / 1e6:.0f} / {g.total / 1e6:.0f} MB（もう一度押すと中断）"
+        if g.error: return f"ダウンロードできませんでした：{g.error}。REAL を押すと続きから再開"
+        return f"押すと本物のピアノの録音をダウンロード：{g.credit}" if hot else ""
+
     def draw(self, sounding, info, warn="", out=""):
         s = self.scr; now = time.perf_counter(); s.fill(BG); s.set_clip((0, self.top, self.W, self.floor - self.top))
         x = np.array(self.tap); h = self.floor - self.top
@@ -276,7 +293,9 @@ class UI:
                     for i, k in enumerate(ch): self.text(k, r.centerx, r.bottom - 38 - 22 * i, (30, 25, 32), 13, True, "c")
         # panels
         pg.draw.rect(s, PANEL, (0, 0, self.W, self.top)); pg.draw.rect(s, PANEL, (0, self.H - 106, self.W, 106))
-        for k in self.order: self.button(("eng", k), k.upper(), k == self.mode, self.label[k][1])
+        for k in self.order:
+            if self.locked(k): warn = self.gate_button() or warn
+            else: self.button(("eng", k), k.upper(), k == self.mode, self.label[k][1])
         x = 20 + len(self.order) * 92 + 12; self.text(self.label[self.mode][0], x, 24, self.label[self.mode][1], 17, True); self.text(warn or "Tab で切り替え", x, 46, DIM, 13)
         self.text(info, self.W - 20, 24, INK, 14, at="r"); self.text(out, self.W - 20, 46, DIM, 13, at="r")
         for hd, r in self.sl.items():

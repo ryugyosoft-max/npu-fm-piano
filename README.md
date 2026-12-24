@@ -19,12 +19,15 @@ Phases, envelopes and voice allocation run on the CPU.
 
 ## Setup
 Python 3.11+, `numpy openvino pygame-ce sounddevice soundfile pycaw`; samples `{C,D#,F#,A}{0-8}v{4,8,12,16}.flac`
-in `samples/salamander/` (not in the repository).
+in `samples/salamander/` (not in the repository; the newer
+versions fetch the 120 files themselves, 186 MB, when REAL is clicked).
 
 ## Credits
-Voice data is measured from the **Salamander Grand Piano V3** (Yamaha C5) by Alexander Holm,
-licensed CC-BY 3.0 (sfzinstruments/SalamanderGrandPiano). The FM engine does not play the samples back;
-the REAL mode does.
+Piano sound: **Salamander Grand Piano V3** (Yamaha C5) by **Alexander Holm**, licensed under
+[Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/).
+Source: [sfzinstruments/SalamanderGrandPiano](https://github.com/sfzinstruments/SalamanderGrandPiano), originally
+[archive.org](https://archive.org/details/SalamanderGrandPianoV3). Which files here are derived from it, and what was
+changed, is listed in [CREDITS.md](CREDITS.md). The author does not endorse this project.
 
 ## Later versions
 Three newer synths share one window (88 keys, each hand's QWERTY position and strength set with the mouse) and the REAL mode:
