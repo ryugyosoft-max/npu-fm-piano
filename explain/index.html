@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>算数でわかるFMピアノ</title>
+<meta name="claude:search" content="An illustrated Japanese explainer that teaches FM synthesis and a 2,400-operator piano using only elementary-school arithmetic. Spinning arrows draw sound waves; the reader changes the number of arrows, shakes them, turns them and listens. White, piano black and felt red, with large moving diagrams.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161314);--ink:light-dark(#1b1718,#f6f1ef);--red:light-dark(#c4122f,#ff6076);--blue:light-dark(#1259c3,#7db2ff);--soft:light-dark(#f3eeec,#241f20);--line:light-dark(#cfc6c3,#51484a);--mut:light-dark(#655b5d,#b9adae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.8 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;overflow-x:clip}
+header,section,footer{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+header>*,section>*,footer>*{max-width:1120px;margin-inline:auto}
+header{background:#1b1718;color:#f6f1ef;--ink:#f6f1ef;--red:#ff6076;--blue:#7db2ff;--line:#5d5355;--mut:#c2b6b7;--soft:#2b2526;border-bottom:10px solid #c4122f}
+section:nth-of-type(even){background:var(--soft)}
+h1{font-size:clamp(32px,5.4vw,52px);line-height:1.15;font-weight:900;margin-block:0 14px;text-wrap:balance}
+h1 span{display:inline-block}h2{font-size:clamp(24px,3.4vw,34px);line-height:1.3;font-weight:900;margin-block:0 12px;text-wrap:balance}
+p{margin-block:0 14px}section>p,header>p,footer>p{max-width:1120px}section>p>span,header>p>span{display:block;max-width:42em}
+svg{display:block;width:100%;overflow:visible}@media(max-width:600px){#hero{height:240px}}svg text{font:700 14px "Zen Maru Gothic","Yu Gothic UI",sans-serif;fill:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-block:14px}
+label{display:flex;align-items:center;gap:10px;flex:1 1 250px;max-width:420px;font-weight:700}label b{white-space:nowrap}
+input{flex:1;height:44px;font-size:16px;accent-color:var(--red)}
+button{font:inherit;font-size:16px;font-weight:700;line-height:1.3;min-height:44px;padding:8px 20px;border:2px solid var(--ink);border-radius:99px;background:transparent;color:inherit;cursor:pointer}
+button.main{background:#c4122f;border-color:#c4122f;color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.sum{font-size:clamp(20px,3.6vw,32px);font-weight:900;line-height:1.5;margin-block:16px}
+.sum i,em{font-style:normal;color:var(--red)}em{font-weight:900}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-block:18px}
+.two h3{margin:0 0 6px;font-size:19px}
+table{border-collapse:collapse;width:100%;max-width:760px;margin:18px 0}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}td:last-child{font-weight:900;color:var(--red)}
+.bar{margin-block:16px}.bar div{height:34px;background:var(--red);border-radius:0 6px 6px 0;min-width:3px}.bar p{margin:0;font-weight:700}
+.note{color:var(--mut);font-size:15px}
+ol{padding-left:1.5em;max-width:44em}li{margin-block:8px}
+footer{background:#c4122f;color:#fff}footer h2{color:#fff}
+</style></head><body>
+<header>
+<h1><span>足し算とかけ算だけで</span><span>わかる、2,400</span><span>オペレータの</span><span>FMピアノ</span></h1>
+<p><span>くるくる回る矢印をつなげて、先っぽの高さを紙に書いていく。それだけで音の波ができます。使う算数は、足し算・引き算・かけ算だけです。</span></p>
+<svg id="hero" height="300" role="img" aria-label="つながった矢印が回り、先っぽの高さが右側に波として描かれる"></svg>
+<div class="ctl">
+<label for="hn"><b>矢印 <output id="hno">5</output>本</b><input id="hn" type="range" min="1" max="8" value="5"></label>
+<label for="hi"><b>揺さぶり</b><input id="hi" type="range" min="0" max="2" step="0.05" value="0"></label>
+<button class="main" id="hp">この波の音を聞く</button></div>
+<p class="note">図と音は説明用に簡単にしたものです。本物は1音でこの矢印を約2,400本使います。</p>
+</header>
+
+<section><h2>まず、音は「高さの表」です</h2>
+<p><span>スピーカーは板を前後に動かして音を出します。パソコンがやっているのは「次は3の位置、次は5の位置…」と数字を渡すことだけ。うちのピアノは、これを<em>1秒に48,000個</em>渡しています。</span></p>
+<svg id="dots" height="230" role="img" aria-label="数字を順番に並べると波の形になる"></svg>
+<p><span>つまり「ピアノの音を作る」とは「ちょうどいい数字を並べ続ける」ことです。</span></p></section>
+
+<section><h2>波は、回る矢印から作れます</h2>
+<p><span>時計の針のような矢印を1本、同じ速さで回します。先っぽの<em>高さだけ</em>を順番に書くと、きれいな波になります。この高さを「sin（サイン）」と呼びます。難しそうな名前ですが、ただの高さです。</span></p>
+<svg id="one" height="230" role="img" aria-label="1本の矢印が回り、なめらかな波を描く"></svg>
+<p><span>速く回すと高い音、長い矢印だと大きい音。だんだん短くすると、ピアノのように消えていく音になります。この矢印1本が、だいたい<em>「1オペレータ」</em>です。</span></p></section>
+
+<section><h2>矢印をつなぐと、高さは足し算になります</h2>
+<p><span>1本だけだと「ポー」という笛のような音です。ピアノの音には、速さも長さも違う波がたくさん混ざっています。混ぜ方は、高さを足すだけです。</span></p>
+<p class="sum">3 ＋ 2 − 1 ＝ <i>4</i></p>
+<svg id="add" height="270" role="img" aria-label="3本の矢印をつなぐと、3つの高さを足した波になる"></svg>
+<p><span>たくさん足すほど、細かい形までまねできます。ここまでは「足し算の音源」で、まだFMではありません。</span></p></section>
+
+<section><h2>FMは、回っている矢印を揺さぶることです</h2>
+<p><span>矢印を回しながら、少し進めたり少し戻したりします。すると波が詰まったり伸びたりして、<em>1本なのに複雑な音</em>になります。これがFMです。</span></p>
+<svg id="fm" height="230" role="img" aria-label="揺さぶりを強くすると波が詰まったり伸びたりする"></svg>
+<div class="ctl"><label for="fi"><b>揺さぶり</b><input id="fi" type="range" min="0" max="3" step="0.05" value="1.5"></label><button id="f0">揺さぶりなしの音</button><button class="main" id="f1">揺さぶった音</button></div>
+<p><span>困るのは手間です。2,400本を1本ずつ揺さぶると、毎回2,400本ぶん、揺れた矢印の高さを求め直すことになります。それを1秒に48,000回です。</span></p></section>
+
+<section><h2>ここがタネ：先に全部足して、まとめて回す</h2>
+<p><span>「揺さぶる」とは「矢印を少し回す」ことでした。では、1本ずつ回してからつなぐのと、つないでから全体を回すのとでは、ゴールは違うでしょうか。</span></p>
+<div class="ctl"><label for="rot"><b>回す <output id="ro">90</output>度</b><input id="rot" type="range" min="0" max="90" value="90"></label></div>
+<div class="two"><div><h3>1本ずつ回してから、つなぐ</h3><svg id="ra" height="300" role="img" aria-label="赤と青の矢印をそれぞれ回してからつなぐ"></svg></div><div><h3>つないでから、1回だけ回す</h3><svg id="rb" height="300" role="img" aria-label="赤と青をつないだ黒い矢印を1回だけ回す"></svg></div></div>
+<p class="sum">ゴールはどちらも <i id="goal"></i></p>
+<p><span>90度のときは手で確かめられます。90度回すと「右に3・上に1」は「左に1・上に3」に、「右に1・上に2」は「左に2・上に1」に変わります。足すと、左に1＋2＝<em>3</em>、上に3＋1＝<em>4</em>。先に足した「右に4・上に3」を90度回しても、「左に3・上に4」です。</span></p>
+<p><span>2本でも2,400本でも同じです。だいたい同じではなく、<em>ぴったり同じ</em>。条件は、全員を同じだけ揺さぶることです。</span></p></section>
+
+<section><h2>矢印の動きは、九九の表のように用意しておけます</h2>
+<p><span>矢印がどう回ってどう縮むかは、最初から決まっています。だから先に表を作っておけば、演奏中は「出だしの位置」と表をかけて足すだけです。例として、出だしが<em>横10・縦5</em>の矢印でやってみます。</span></p>
+<table><thead><tr><th>いつ</th><th>横にかける数</th><th>縦にかける数</th><th>高さ</th></tr></thead><tbody id="tb"></tbody></table>
+<p><span>「1コマ後」なら、10×0.6＋5×0.8で、6＋4＝10。買い物の「値段×個数を足す」と同じ計算です。これを大きな表でいっぺんにやるのが<em>行列のかけ算</em>で、NPUはまさにこれのために作られた部品です。</span></p></section>
+
+<section><h2>いらない音は、反対の音で消します</h2>
+<p><span>揺さぶると、欲しい音のほかに「おまけの音」も出てきます。そこで、おまけがちょうど反対向きになる矢印を混ぜておきます。</span></p>
+<p class="sum">3 ＋（−3）＝ <i>0</i></p>
+<svg id="can" height="250" role="img" aria-label="波と、ひっくり返した波を足すと平らになる"></svg>
+<p><span>どの矢印をどう混ぜれば本物のピアノの録音に近づくかは、前もって計算してあります。D5あたりから聞こえた「ガタガタ」の正体は、この<em>おまけの消し残り</em>でした。余韻が小さくなると、残りカスのほうが目立っていたのです。直した版の計測では、大きく減っています。</span></p></section>
+
+<section><h2>どれだけサボれたのか</h2>
+<p><span>1音の高さを1個求めるのに、sinやcos（横の位置）を何回計算するかを比べます。</span></p>
+<div class="bar"><p>1本ずつ揺さぶる：2,400回</p><div style="width:100%"></div></div>
+<div class="bar"><p>まとめて揺さぶる：約20回</p><div style="width:.83%"></div></div>
+<p><span>20回なのは、256本ずつの班に分けているから。2,400本で約10班、1班につき縦と横の2回です。</span></p>
+<p><span>仕事が消えたわけではありません。かけ算は1音の高さ1個につき<em>約2万回</em>残っています（2,400本 × 縦横の2 × 出力4つ）。NPU全体では1秒に約157億回。苦手な計算を減らして、得意なかけ算に置きかえた、ということです。</span></p></section>
+
+<footer><h2>全部つなげると、こうなります</h2>
+<ol><li>1音につき約2,400本の矢印を用意する</li><li>表とかけ算して、いまの位置を出す</li><li>256本ずつ、全部足す</li><li>足したものを、まとめて揺さぶる（ここがFM）</li><li>高さをスピーカーに渡す。これを1秒に48,000回</li></ol>
+<p>出てくる数字は、2,400本を1本ずつ揺さぶったときと、計算機の細かい丸めを除いて同じです。だからこれは、足し算とかけ算で動く本物のFMです。</p></footer>
+<script>{
+const $=i=>document.getElementById(i),C=Math.cos,S=Math.sin,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const A=[1,.6,.45,.35,.25,.2,.15,.12],P=[.3,1.2,2.4,.7,3.1,1.9,.2,2.8];
+const ar=(x,y,u,v,c,w=4)=>{const L=Math.hypot(u-x,v-y);if(L<1)return'';const a=(u-x)/L,b=(v-y)/L,h=Math.min(11,L*.6),q=h*.5,m=u-a*h,n=v-b*h;return`<path d="M${x} ${y}L${m} ${n}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${u} ${v}L${m-b*q} ${n+a*q}L${m+b*q} ${n-a*q}Z" fill="${c}"/>`};
+const col=k=>k%2?'var(--blue)':'var(--red)';
+// spinning chain + the trace of its tip height; the shake turns the whole chain
+function chain(id,n,I,t){const s=$(id),W=s.clientWidth,H=s.clientHeight,m=n(),d=I(),tot=A.slice(0,m).reduce((a,b)=>a+b,0),g=m>3?.72:m>1?.85:1,R=Math.min(H/2-12,W*.21)/tot/g,cx=R*tot*g+8,cy=H/2,x0=cx*2+10;
+ const sh=t=>d*S(t*.5),ys=t=>{let y=0;for(let k=0;k<m;k++)y+=A[k]*S((k+1)*t+P[k]+sh(t));return cy-R*y};
+ let o=`<circle cx="${cx}" cy="${cy}" r="${R*A[0]}" fill="none" stroke="var(--line)"/><path d="M${x0} ${cy}H${W}" stroke="var(--line)"/>`,x=cx,y=cy;
+ for(let k=0;k<m;k++){const a=(k+1)*t+P[k]+sh(t),u=x+R*A[k]*C(a),v=y-R*A[k]*S(a);o+=ar(x,y,u,v,col(k),k?3.5:5);x=u;y=v}
+ let p='';for(let q=x0;q<=W;q+=2)p+=(p?'L':'M')+q+' '+ys(t-(q-x0)/32).toFixed(1);
+ s.innerHTML=o+`<path d="M${x} ${y}H${x0}" stroke="var(--mut)" stroke-dasharray="4 5"/><path d="${p}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><circle cx="${x0}" cy="${y}" r="5" fill="var(--red)"/>`}
+const F=[['hero',()=>+$('hn').value,()=>+$('hi').value],['one',()=>1,()=>0],['add',()=>3,()=>0],['fm',()=>1,()=>+$('fi').value]],vis=new Set();
+const all=t=>F.forEach(f=>{if(still||vis.has(f[0]))chain(...f,t)});
+const io=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting?vis.add(x.target.id):vis.delete(x.target.id)));
+F.forEach(f=>{chain(...f,9);io.observe($(f[0]))});
+if(!still)requestAnimationFrame(function go(ms){all(9+ms/1000*1.3);requestAnimationFrame(go)});
+function dots(){const s=$('dots'),W=s.clientWidth,v=[0,3,5,4,1,-2,-4,-3,0,2,3,2,0,-1,-2,-1].slice(0,W<560?10:16),g=W/v.length;
+ s.innerHTML=`<path d="M0 115H${W}" stroke="var(--line)"/><path d="M${v.map((a,i)=>g*(i+.5)+' '+(115-a*15)).join('L')}" fill="none" stroke="var(--line)" stroke-width="3"/>`+v.map((a,i)=>{const x=g*(i+.5),y=115-a*15;return`<path d="M${x} 115V${y}" stroke="var(--red)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="var(--red)"/><text x="${x}" y="${a<0?y+24:y-13}" text-anchor="middle">${String(a).replace('-','−')}</text>`}).join('')}
+function rot(){const d=+$('rot').value,a=d*Math.PI/180,r=(x,y)=>[x*C(a)-y*S(a),x*S(a)+y*C(a)],p=r(3,1),q=r(4,3);
+ for(const id of['ra','rb']){const s=$(id),W=s.clientWidth,u=Math.min(W/10.5,48),ox=W/2,oy=u*5.6+6,X=v=>ox+v*u,Y=v=>oy-v*u;let o='';s.style.height=oy+12+'px';
+  for(let i=-5;i<=5;i++)o+=`<path d="M${X(i)} ${Y(5.6)}V${oy}" stroke="var(--line)" stroke-width="${i?1:2}"/>`;
+  for(let i=0;i<=5;i++)o+=`<path d="M${X(-5)} ${Y(i)}H${X(5)}" stroke="var(--line)" stroke-width="${i?1:2}"/>`;
+  const L=(x,y,c)=>ar(X(0),Y(0),X(x),Y(y),c,5);
+  if(id=='ra')o+=L(...p,'var(--red)')+ar(X(p[0]),Y(p[1]),X(q[0]),Y(q[1]),'var(--blue)',5);
+  else o+=`<g opacity=".4">${L(3,1,'var(--red)')+ar(X(3),Y(1),X(4),Y(3),'var(--blue)',5)}</g>`+L(...q,'var(--ink)');
+  o+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="9" fill="none" stroke="var(--red)" stroke-width="3"/>`;s.innerHTML=o}
+ const f=v=>+Math.abs(v).toFixed(1);$('ro').textContent=d;$('goal').textContent=`${q[0]<-.05?'左':'右'}に${f(q[0])}・上に${f(q[1])}`}
+function can(){const s=$('can'),W=s.clientWidth,w=g=>{let p='';for(let x=0;x<=W;x+=3)p+=(p?'L':'M')+x+' '+(g*26*S(x/22)).toFixed(1);return p};
+ s.innerHTML=[['おまけの音',1,'var(--red)'],['反対向きの音',-1,'var(--blue)'],['足すと、消える',0,'var(--ink)']].map((r,i)=>`<g transform="translate(0 ${[52,136,222][i]})"><path d="${w(r[1])}" fill="none" stroke="${r[2]}" stroke-width="3"/><text x="2" y="${i<2?-32:-12}">${r[0]}</text></g>`).join('')}
+$('tb').innerHTML=[['出だし',0,1],['1コマ後',.6,.8],['2コマ後',.96,.28],['3コマ後',.94,-.35]].map(r=>`<tr><td>${r[0]}</td><td>10×${r[1]}</td><td>5×${r[2]<0?'(−'+-r[2]+')':r[2]}</td><td>${(10*r[1]+5*r[2]).toFixed(1)}</td></tr>`).join('');
+let ac,src;function play(n,I){try{ac??=new AudioContext();ac.resume();src?.stop();const r=ac.sampleRate,b=ac.createBuffer(1,r*2.2|0,r),d=b.getChannelData(0),w=2*Math.PI*262/r,tot=A.slice(0,n).reduce((a,c)=>a+c,0);
+ for(let i=0;i<d.length;i++){const t=i/r,x=I*S(w*i*.5);let y=0;for(let k=0;k<n;k++)y+=A[k]*Math.exp(-t*(1.6+k*.7))*S(w*i*(k+1)+P[k]+x);d[i]=.35*y/tot*Math.min(1,i/200)*Math.min(1,(d.length-i)/2000)}
+ src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start()}catch(e){console.warn(e)}}
+$('hp').onclick=()=>play(+$('hn').value,+$('hi').value);$('f0').onclick=()=>play(1,0);$('f1').onclick=()=>play(1,+$('fi').value);
+$('hn').oninput=()=>{$('hno').textContent=$('hn').value;if(still)all(9)};$('hi').oninput=$('fi').oninput=()=>{if(still)all(9)};$('rot').oninput=rot;
+const ro=new ResizeObserver(()=>{dots();rot();can();if(still)all(9)});ro.observe($('dots'));
+}</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),ids=['hn','hi','fi','rot'];h?.snapshot(()=>({v:ids.map(i=>$(i).value)}));h?.ready?.(d=>d?.v?.forEach((v,k)=>{const e=$(ids[k]);e.value=v;e.dispatchEvent(new Event('input'))}))</script>
+</body></html>

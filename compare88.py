@@ -1,7 +1,9 @@
 """Every key, REAL (sampler) against NPU (FM), as played in the window at the default velocity.
 
-  python compare88.py [velocity]  -> compare88_wave.png (attack waveforms), compare88_err.png (error per key),
+  python compare88.py [velocity] [--cpu | --fm | --npufm]  -> compare88_wave.png (attack waveforms), compare88_err.png (error per key),
                                      compare88.csv
+--cpu: the modal CPU piano instead (files in cpu/); --fm: the all-FM piano (files in fm/); --npufm: the same on the NPU (files in npu/). null = how far the sound cancels when the two are
+subtracted (0-0.5 s; 20 dB = 10 % of the amplitude left, 40 dB = 1 %).
 No level alignment: a key that is too loud or too quiet shows up as such. Reverb off.
 """
 import csv, os, sys, time
@@ -11,7 +13,9 @@ import fmpiano as fp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SR, D = fp.SR, 2.0
-VEL = float(sys.argv[1]) if len(sys.argv) > 1 else 0.75
+CPU = "--cpu" in sys.argv; FM = "--fm" in sys.argv; NF = "--npufm" in sys.argv; _a = [q for q in sys.argv[1:] if q[:2] != "--"]; NAME = "CPU" if CPU else "FM" if FM else "NPU all-FM" if NF else "NPU"
+VEL = float(_a[0]) if _a else 0.75
+OUT = os.path.join(HERE, "cpu" if CPU else "fm" if FM else "npu") if CPU or FM or NF else HERE
 KEYS = range(21, 109)
 db = lambda z: 10 * np.log10((z ** 2).mean() + 1e-12)
 
@@ -61,12 +65,24 @@ def pitch(z, f0):
 
 def main():
     import pygame
-    s = fp.Synth("NPU"); s.rev.wet = 0.0; r = fp.Sampler()
+    if CPU:
+        sys.path.insert(0, OUT); import piano; s = piano.Piano(fp.N)
+    elif FM:
+        sys.path.insert(0, OUT); import piano; s = piano.FMPiano(fp.N)
+    elif NF:
+        sys.path.insert(0, OUT); import piano; s = piano.NPUPiano(fp.N)
+    else:
+        s = fp.Synth("NPU"); s.rev.wet = 0.0
+    r = fp.Sampler()
     t = time.time()
     while len(r.bank) < r.total and time.time() - t < 120: time.sleep(0.2)
     nb = int(D * SR / fp.N); rows, wav = [], []
     for m in KEYS:
-        s.reset(); s.note_on(m, VEL); fm = np.concatenate([s.render() for _ in range(nb)], 1).astype(float)
+        s.reset()
+        if NF: s.render()                                # its first block is the pipeline's delay
+        s.note_on(m, VEL)
+        if NF: s.render()
+        fm = np.concatenate([s.render() for _ in range(nb)], 1).astype(float)
         r.voices = []; r.note_on(m, VEL); re = np.concatenate([r.render() for _ in range(nb)], 1)
         f0 = 440 * 2 ** ((m - 69) / 12)
         x = noise_floor(r, m)
@@ -78,16 +94,17 @@ def main():
             balance=(db(fm[0, :n1]) - db(fm[1, :n1])) - (db(re[0, :n1]) - db(re[1, :n1])), cents=cents,
             attack=band_err(re, fm, 0, .04, f0, x), body=band_err(re, fm, .1, .6, f0, x), tail=band_err(re, fm, 1.0, 2.0, f0, x),
             click=max(db(hp(fm)[c, 48:240]) - db(hp(re)[c, 48:240]) for c in (0, 1)),
+            null=nul(re, fm, 0, .5), null_strike=nul(re, fm, 0, .03),
             finite=bool(np.isfinite(fm).all())))
         wav.append((re[:, :int(.03 * SR)], fm[:, :int(.03 * SR)]))
-    with open(os.path.join(HERE, "compare88.csv"), "w", newline="") as f:
+    with open(os.path.join(OUT, "compare88.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, rows[0].keys()); w.writeheader()
         w.writerows({k: round(v, 2) if isinstance(v, float) else v for k, v in q.items()} for q in rows)
 
     pygame.init(); font = pygame.font.SysFont("consolas", 13)
     # waveform sheet: 4 columns x 22 keys; each cell = left channel | right channel, black REAL, colour NPU
     cw, ch = 480, 92; img = pygame.Surface((4 * cw, 22 * ch + 22)); img.fill((255, 255, 255))
-    img.blit(font.render(f"0-30 ms, velocity {VEL}.  black = REAL,  red = NPU left,  blue = NPU right", True, (0, 0, 0)), (6, 3))
+    img.blit(font.render(f"0-30 ms, velocity {VEL}.  black = REAL,  red = {NAME} left,  blue = {NAME} right", True, (0, 0, 0)), (6, 3))
     for q, (re, fm) in enumerate(wav):
         x0, y0 = (q // 22) * cw, 22 + (q % 22) * ch; mid = y0 + ch / 2
         sc = (ch / 2 - 8) / max(abs(re).max(), abs(fm).max()); n = re.shape[1]; hw = cw / 2 - 6
@@ -97,11 +114,11 @@ def main():
             for z, cc in ((re[c], (0, 0, 0)), (fm[c], col)):
                 pygame.draw.aalines(img, cc, False, [(float(xx + k * hw / n), float(mid - z[k] * sc)) for k in range(0, n, 2)])
         img.blit(font.render(rows[q]["key"], True, (0, 110, 0)), (x0 + 5, y0 + 2))
-    pygame.image.save(img, os.path.join(HERE, "compare88_wave.png"))
+    pygame.image.save(img, os.path.join(OUT, "compare88_wave.png"))
 
     # error per key
-    pan = [("level", "level NPU-REAL, dB", 6), ("balance", "L/R balance error, dB", 6), ("cents", "pitch NPU-REAL, cents", 20),
-           ("click", "2nd-5th ms above 3 kHz, NPU-REAL, dB (click)", 20), ("attack", "attack 0-40 ms, mean |dB|", 12),
+    pan = [("level", f"level {NAME}-REAL, dB", 6), ("balance", "L/R balance error, dB", 6), ("cents", f"pitch {NAME}-REAL, cents", 20),
+           ("click", f"2nd-5th ms above 3 kHz, {NAME}-REAL, dB (click)", 20), ("attack", "attack 0-40 ms, mean |dB|", 12),
            ("body", "body 0.1-0.6 s, mean |dB|", 12), ("tail", "tail 1-2 s, mean |dB|", 12)]
     bw, ph = 15, 105; img = pygame.Surface((88 * bw + 50, len(pan) * ph + 20)); img.fill((255, 255, 255))
     for i, (k, lab, lim) in enumerate(pan):
@@ -117,14 +134,21 @@ def main():
         if row["key"].startswith("C") and "#" not in row["key"]:
             pygame.draw.line(img, (215, 215, 215), (40 + q * bw, 0), (40 + q * bw, len(pan) * ph))
             img.blit(font.render(row["key"], True, (0, 0, 0)), (40 + q * bw, len(pan) * ph + 2))
-    pygame.image.save(img, os.path.join(HERE, "compare88_err.png"))
+    pygame.image.save(img, os.path.join(OUT, "compare88_err.png"))
 
     print("key     level   L/R  cents  click attack  body  tail")
     for q in rows:
         print("%-5s %+6.1f %+6.1f %+6.1f %+6.1f %5.1f %5.1f %5.1f%s" % (q["key"], q["level"], q["balance"], q["cents"], q["click"],
               q["attack"], q["body"], q["tail"], "" if q["finite"] else "  NON-FINITE"))
+    for k in ("null_strike", "null"):
+        v = np.array([q[k] for q in rows]); print("%-11s cancels by: median %.1f dB   worst %.1f (%s)" % (k, np.median(v), v.min(), rows[int(v.argmin())]["key"]))
     for k, _, _ in pan:
         v = np.array([q[k] for q in rows]); print("median |%s| %.2f   worst %.2f (%s)" % (k, np.nanmedian(abs(v)), v[np.nanargmax(abs(v))], rows[int(np.nanargmax(abs(v)))]["key"]))
+
+
+def nul(re, fm, a, b):
+    i, j = int(a * SR), int(b * SR)
+    return float(10 * np.log10((re[:, i:j] ** 2).sum() / max(((re - fm)[:, i:j] ** 2).sum(), 1e-20)))
 
 
 def hp(z, fc=3000):

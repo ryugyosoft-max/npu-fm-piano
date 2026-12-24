@@ -25,3 +25,12 @@ in `samples/salamander/` (not in the repository).
 Voice data is measured from the **Salamander Grand Piano V3** (Yamaha C5) by Alexander Holm,
 licensed CC-BY 3.0 (sfzinstruments/SalamanderGrandPiano). The FM engine does not play the samples back;
 the REAL mode does.
+
+## Later versions
+Three newer synths share one window (88 keys, each hand's QWERTY position and strength set with the mouse) and the REAL mode:
+
+- `play_npu.bat` — **all FM on the NPU**: about 2,400 modulated operators per note, 40,960 in all. See `npu/README.md`.
+- `play_fm.bat` — the same all-FM idea on the CPU. See `fm/README.md`.
+- `play_cpu.bat` — sums of damped oscillations fitted to the recordings, no FM. See `cpu/README.md`.
+
+`explain/index.html` explains how it works with elementary-school arithmetic (Japanese).
