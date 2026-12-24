@@ -18,10 +18,27 @@ TITLE = {"L": "左手", "R": "右手"}
 mixc = lambda a, b, t: tuple(int(x + (y - x) * t) for x, y in zip(a, b))
 
 
+
+def icon(tag, col, n=64):
+    """The window icon: the engine's name over a few piano keys."""
+    s = pg.Surface((n * 4, n * 4), pg.SRCALPHA); u = n * 4 / 64; R = lambda x, y, w, h: pg.Rect(round(x * u), round(y * u), round(w * u), round(h * u))
+    pg.draw.rect(s, (24, 22, 32), R(0, 0, 64, 64), border_radius=int(11 * u))
+    for t, y, w, h, c in ((tag, 4, 56, 21, col), ("PIANO", 27, 54, 12, INK)):
+        f = pg.font.SysFont("bahnschrift,arial", 200, bold=True).render(t, True, c); f = f.subsurface(f.get_bounding_rect())
+        q = R(32 - w / 2, y, w, h); s.blit(pg.transform.smoothscale(f, q.size), q)
+    for i in range(5): pg.draw.rect(s, (246, 242, 236), R(4.5 + i * 11, 42, 10, 18), border_radius=int(2 * u))
+    for i in (0, 1, 3): pg.draw.rect(s, (24, 22, 32), R(11.5 + i * 11, 42, 7, 11))
+    return pg.transform.smoothscale(s, (n, n))
+
+
 class UI:
     def __init__(self, title, order, label, send, size=(1400, 720)):
         """send(name, engine, *args) hands an event to the audio thread."""
         pg.init(); pg.key.stop_text_input()
+        try:                                                                    # else the taskbar shows Python's icon
+            import ctypes; ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("npu-fm-piano." + order[0])
+        except Exception: pass
+        pg.display.set_icon(icon(order[0].upper(), label[order[0]][1]))
         self.scr = pg.display.set_mode(size, pg.RESIZABLE); pg.display.set_caption(title)
         self.title, self.order, self.label, self.send = title, order, label, send
         self.mode = order[0]; self.pos = {"L": WHITE.index(48), "R": WHITE.index(60)}; self.vel = {"L": 0.75, "R": 0.75}

@@ -170,7 +170,7 @@ def play(first=None):
         try: out[:] = ring.get_nowait().T
         except queue.Empty: out.fill(0); under[0] += 1
 
-    view = gui.UI("FM Piano" if first else "CPU Modal Piano", order, label, lambda k, *a: events.put((k, *a)))
+    view = gui.UI(order[0].upper() + " PIANO", order, label, lambda k, *a: events.put((k, *a)))
     view.has_depth = bool(first); view.layout()
     view.draw(set(), "")                                # loads the fonts (40 ms) before there is sound to interrupt
     threading.Thread(target=producer, daemon=True).start()
