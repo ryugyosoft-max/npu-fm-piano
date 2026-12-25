@@ -133,6 +133,15 @@ class Piano:
         self.lib.core_reset(self.h); self.live = {}
 
 
+def pump():
+    """Fetches the window's messages. While the window is dragged Windows does not return from this, and pygame would keep
+    every other Python thread waiting, the sound too; a call through ctypes does not."""
+    import pygame
+    try: f = C.CDLL(os.path.join(os.path.dirname(pygame.__file__), "SDL2.dll")).SDL_PumpEvents
+    except (OSError, AttributeError): return pygame.event.pump
+    f.restype = None; f.argtypes = (); return f
+
+
 def bench(s=None):
     s = s or Piano()
     for ch, tag in (([60], "1 note"), ([60, 64, 67], "chord"), (list(range(36, 100, 4)), "16 notes"), (list(range(24, 104)), "80 notes")):
@@ -244,9 +253,10 @@ def play(first=None):
 
     cur = default_id(); stream, out_name = open_stream(); checked = time.time(); print("audio ->", out_name, f"latency {stream.latency * 1e3:.0f} ms", flush=True)
     device[0] = out_name; remote.Remote(order_from)
-    clock = pygame.time.Clock(); synth = order[:-1]
+    clock = pygame.time.Clock(); synth = order[:-1]; fetch = pump()
     while view.run:
-        for e in pygame.event.get(): view.handle(e)
+        fetch()
+        for e in pygame.event.get(pump=False): view.handle(e)
         if time.time() - checked > 1.0:
             checked = time.time(); nid = default_id()
             if nid != cur or not stream.active:
